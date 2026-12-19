@@ -1,6 +1,0 @@
-pyproject.toml
-src/rupiah_macro_research.egg-info/PKG-INFO
-src/rupiah_macro_research.egg-info/SOURCES.txt
-src/rupiah_macro_research.egg-info/dependency_links.txt
-src/rupiah_macro_research.egg-info/top_level.txt
-src/rupiah_research/__init__.py
