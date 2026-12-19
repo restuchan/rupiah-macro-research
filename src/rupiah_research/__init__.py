@@ -1,4 +1,3 @@
-
 """
 Rupiah Macro Research.
 
