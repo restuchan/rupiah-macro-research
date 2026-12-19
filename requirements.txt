@@ -19,3 +19,5 @@ plotly>=5.24
 
 # Dashboard
 streamlit>=1.41
+
+python-dotenv>=1.0
