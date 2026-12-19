@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software or research project, please cite it using the metadata below."
+title: "Global Monetary Policy, Oil Prices, and Indonesian Rupiah Dynamics: A Short-Run Time-Series Analysis (2011–2025)"
+type: software
+abstract: >-
+  A reproducible quantitative research project examining the short-run
+  statistical associations between Federal Funds Effective Rate changes,
+  Brent crude oil price movements, and Indonesian Rupiah exchange rate
+  dynamics from 2011 to 2025.
+authors:
+  - family-names: "Restu Chandra"
+    given-names: "Restu Chandra"
+repository-code: "https://github.com/restuchan/rupiah-macro-research"
+license: MIT
+keywords:
+  - quantitative research
+  - financial econometrics
+  - time-series analysis
+  - macroeconomics
+  - Indonesian Rupiah
+  - foreign exchange
