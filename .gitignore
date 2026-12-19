@@ -1,0 +1,115 @@
+
+# ============================================================
+# PYTHON ENVIRONMENTS
+# ============================================================
+
+.venv/
+venv/
+env/
+ENV/
+
+# ============================================================
+# PYTHON CACHE AND COMPILED FILES
+# ============================================================
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ============================================================
+# TESTING AND CODE QUALITY
+# ============================================================
+
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ============================================================
+# BUILD AND PACKAGE ARTIFACTS
+# ============================================================
+
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ============================================================
+# ENVIRONMENT VARIABLES AND SECRETS
+# ============================================================
+
+.env
+.env.*
+!.env.example
+
+.streamlit/secrets.toml
+
+# ============================================================
+# LOCAL DATA STORAGE
+# Raw and processed datasets are stored locally.
+# Selected publication-ready outputs belong in outputs/published/.
+# ============================================================
+
+data/raw/*
+!data/raw/.gitkeep
+
+data/processed/*
+!data/processed/.gitkeep
+
+data/exports/*
+!data/exports/.gitkeep
+
+# Metadata is intentionally trackable.
+
+# ============================================================
+# LOG FILES
+# ============================================================
+
+logs/*
+!logs/.gitkeep
+
+*.log
+
+# ============================================================
+# LOCAL RESEARCH RUNS
+# ============================================================
+
+outputs/runs/*
+!outputs/runs/.gitkeep
+
+outputs/latest/*
+!outputs/latest/.gitkeep
+
+# outputs/published/ remains trackable.
+
+# ============================================================
+# JUPYTER NOTEBOOKS
+# ============================================================
+
+.ipynb_checkpoints/
+
+# ============================================================
+# QUARTO AND DOCUMENT BUILD CACHE
+# ============================================================
+
+.quarto/
+_freeze/
+*_cache/
+
+# ============================================================
+# OPERATING SYSTEM FILES
+# ============================================================
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# EDITOR AND IDE TEMPORARY FILES
+# ============================================================
+
+.vscode/
+.idea/
+*.swp
+*.swo
