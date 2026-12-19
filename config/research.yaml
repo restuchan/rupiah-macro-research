@@ -1,0 +1,108 @@
+research_design:
+  title: "Global Monetary Policy, Oil Prices, and Indonesian Rupiah Dynamics"
+
+  period:
+    start: "2011-01"
+    end: "2025-12"
+    frequency: "monthly"
+    expected_observations: 180
+
+  significance_level: 0.05
+
+research_questions:
+  - id: "RQ1"
+    description: "Short-run association between Federal Funds Effective Rate changes and USD/IDR returns."
+    variable: "fed_funds_change"
+    alternative: "directional_positive"
+
+  - id: "RQ2"
+    description: "Short-run association between Brent crude oil price changes and USD/IDR returns."
+    variable: "brent_log_change"
+    alternative: "two_sided"
+
+  - id: "RQ3"
+    description: "Joint statistical association of global macroeconomic indicators with USD/IDR returns."
+    test: "joint_f_test"
+
+  - id: "RQ4"
+    description: "Evolution of USD/IDR exchange rate volatility."
+    method: "rolling_standard_deviation"
+
+transformations:
+  usd_idr:
+    method: "log_return"
+    scale: 100
+    output: "usd_idr_return"
+
+  fed_funds_rate:
+    method: "first_difference"
+    output: "fed_funds_change"
+
+  brent_price:
+    method: "log_difference"
+    scale: 100
+    output: "brent_log_change"
+
+stationarity:
+  primary_test: "augmented_dickey_fuller"
+
+  adf:
+    significance_level: 0.05
+    regression: "c"
+    autolag: "AIC"
+
+  transformation_decision:
+    based_on_stationarity: true
+    document_selected_transformation: true
+
+econometric_model:
+  family: "dynamic_regression"
+  dependent_variable: "usd_idr_return"
+
+  explanatory_variables:
+    - "fed_funds_change"
+    - "brent_log_change"
+
+  lag_selection:
+    criterion: "BIC"
+    maximum_lag: 3
+    minimum_lag: 0
+
+  intercept: true
+
+hypothesis_testing:
+  significance_level: 0.05
+
+  fed_funds:
+    alternative: "directional_positive"
+
+  brent:
+    alternative: "two_sided"
+
+  joint_significance:
+    method: "f_test"
+
+diagnostics:
+  autocorrelation: true
+  heteroskedasticity: true
+  residual_normality: true
+  model_specification: true
+  multicollinearity: true
+
+volatility:
+  method: "rolling_standard_deviation"
+  window: 3
+  window_unit: "months"
+  input_variable: "usd_idr_return"
+
+outputs:
+  tabular_format:
+    - csv
+    - json
+
+  model_serialization: "joblib"
+
+  retain_model_artifacts: true
+  save_regression_results: true
+  save_diagnostic_results: true
+  save_volatility_results: true

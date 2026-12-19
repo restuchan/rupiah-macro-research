@@ -1,0 +1,48 @@
+project:
+  name: "rupiah-macro-research"
+  title: "Global Monetary Policy, Oil Prices, and Indonesian Rupiah Dynamics"
+  subtitle: "A Short-Run Time-Series Analysis (2011-2025)"
+  version: "0.1.0"
+  status: "in_development"
+
+research:
+  domain:
+    - financial_econometrics
+    - macroeconomic_analysis
+    - time_series_analysis
+
+  geographic_focus: "Indonesia"
+  base_currency: "USD"
+  quote_currency: "IDR"
+
+environment:
+  minimum_python: "3.12"
+  maximum_python: "3.13"
+
+storage:
+  raw_data: "data/raw"
+  processed_data: "data/processed"
+  exports: "data/exports"
+  metadata: "data/metadata"
+
+  research_runs: "outputs/runs"
+  latest_run: "outputs/latest"
+  published_outputs: "outputs/published"
+
+  reports: "reports"
+  logs: "logs"
+
+reproducibility:
+  retain_all_local_runs: true
+  save_configuration_snapshot: true
+  save_dependency_metadata: true
+  save_git_commit_hash: true
+
+logging:
+  level: "INFO"
+  console_enabled: true
+  file_enabled: true
+  include_timestamp: true
+  include_module_name: true
+  include_execution_duration: true
+  include_traceback: true

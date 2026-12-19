@@ -1,0 +1,74 @@
+data_sources:
+  usd_idr:
+    name: "USD/IDR Exchange Rate"
+    provider: "Bank for International Settlements"
+    series_id: "M.ID.IDR.E"
+    source_url: "https://data.bis.org/"
+    role: "dependent_variable"
+    measurement_unit: "IDR_per_USD"
+
+    candidate_frequency: "monthly"
+    candidate_measurement: "end_of_period"
+    required_measurement: "monthly_average"
+
+    selection_status: "pending_validation"
+    validation_required: true
+
+  fed_funds_rate:
+    name: "Federal Funds Effective Rate"
+    provider: "Federal Reserve Bank of St. Louis"
+    database: "FRED"
+    series_id: "FEDFUNDS"
+    source_url: "https://fred.stlouisfed.org/series/FEDFUNDS"
+
+    role: "explanatory_variable"
+    frequency: "monthly"
+    measurement_unit: "percent_per_annum"
+    measurement_convention: "monthly_average"
+
+    selection_status: "candidate"
+
+  brent_price:
+    name: "Europe Brent Spot Price FOB"
+    provider: "U.S. Energy Information Administration"
+    database: "FRED"
+    series_id: "DCOILBRENTEU"
+    source_url: "https://fred.stlouisfed.org/series/DCOILBRENTEU"
+
+    role: "explanatory_variable"
+    original_frequency: "daily"
+    target_frequency: "monthly"
+    measurement_unit: "USD_per_barrel"
+
+    aggregation:
+      method: "arithmetic_mean"
+      minimum_observations: 1
+      missing_value_policy: "exclude_missing"
+
+    selection_status: "candidate"
+
+alignment:
+  target_frequency: "monthly"
+  target_measurement: "monthly_average"
+
+  start_date: "2011-01-01"
+  end_date: "2025-12-31"
+
+  expected_observations: 180
+
+  date_index:
+    frequency: "MS"
+    unique: true
+    ascending: true
+
+  missing_data:
+    automatic_imputation: false
+    report_missing_observations: true
+
+validation:
+  require_numeric_values: true
+  require_unique_dates: true
+  require_sorted_dates: true
+  verify_measurement_units: true
+  verify_source_coverage: true
+  verify_frequency_compatibility: true
