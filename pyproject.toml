@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=75.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rupiah-macro-research"
+version = "0.1.0"
+description = "A reproducible quantitative research project examining the short-run association between global macroeconomic indicators and Indonesian Rupiah dynamics."
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+keywords = [
+    "quantitative-research",
+    "econometrics",
+    "time-series-analysis",
+    "foreign-exchange",
+    "macroeconomics",
+    "indonesia"
+]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B"
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
