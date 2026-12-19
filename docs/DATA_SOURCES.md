@@ -170,3 +170,21 @@ coverage verification, and frequency compatibility assessment.
 
 The final analytical dataset must be accompanied by
 a documented data-source decision.
+
+
+### USD/IDR Exchange Rate
+
+- Provider: Organisation for Economic Co-operation and Development (OECD)
+- Distribution platform: Federal Reserve Economic Data (FRED)
+- Series ID: CCUSMA02IDM618N
+- Frequency: Monthly
+- Measurement: Average of daily exchange rates
+- Unit: Indonesian Rupiah per US Dollar
+- Research period: January 2011 – December 2025
+- Expected observations: 180
+
+The series represents the monthly average of daily USD exchange
+rates expressed in Indonesian Rupiah per US Dollar.
+
+Source:
+https://fred.stlouisfed.org/series/CCUSMA02IDM618N

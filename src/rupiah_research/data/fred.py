@@ -16,9 +16,16 @@ load_dotenv()
 
 FRED_OBSERVATIONS_URL = "https://api.stlouisfed.org/fred/series/observations"
 
+USD_IDR_SERIES_ID = "CCUSMA02IDM618N"
+
 FRED_SERIES = {
+    "usd_idr": USD_IDR_SERIES_ID,
     "federal_funds_rate": "FEDFUNDS",
     "brent_crude_oil": "DCOILBRENTEU",
+}
+
+MONTHLY_AVERAGE_SERIES = {
+    "DCOILBRENTEU",
 }
 
 
@@ -34,8 +41,11 @@ def fetch_fred_series(
     if not key:
         raise DataAcquisitionError("FRED_API_KEY is not configured.")
 
-    if not series_id.strip():
+    if not isinstance(series_id, str) or not series_id.strip():
         raise DataAcquisitionError("FRED series ID cannot be empty.")
+
+    if observation_start > observation_end:
+        raise DataAcquisitionError("Observation start date must not exceed end date.")
 
     params: dict[str, Any] = {
         "series_id": series_id,
@@ -43,9 +53,11 @@ def fetch_fred_series(
         "file_type": "json",
         "observation_start": observation_start,
         "observation_end": observation_end,
-        "frequency": "m",
-        "aggregation_method": "avg",
     }
+
+    if series_id in MONTHLY_AVERAGE_SERIES:
+        params["frequency"] = "m"
+        params["aggregation_method"] = "avg"
 
     response_text = fetch_url(
         FRED_OBSERVATIONS_URL,
@@ -56,6 +68,9 @@ def fetch_fred_series(
         payload = json.loads(response_text)
     except json.JSONDecodeError as exc:
         raise DataAcquisitionError("FRED returned an invalid JSON response.") from exc
+
+    if not isinstance(payload, dict):
+        raise DataAcquisitionError("FRED returned an invalid response structure.")
 
     if "error_message" in payload:
         raise DataAcquisitionError(f"FRED API error: {payload['error_message']}")

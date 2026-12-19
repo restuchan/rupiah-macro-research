@@ -1,74 +1,106 @@
+# ============================================================
+# DATA SOURCE CONFIGURATION
+# Project: Rupiah Macro Research
+# Research Period: January 2011 - December 2025
+# ============================================================
+
 data_sources:
+
   usd_idr:
     name: "USD/IDR Exchange Rate"
-    provider: "Bank for International Settlements"
-    series_id: "M.ID.IDR.E"
-    source_url: "https://data.bis.org/"
-    role: "dependent_variable"
-    measurement_unit: "IDR_per_USD"
-
-    candidate_frequency: "monthly"
-    candidate_measurement: "end_of_period"
-    required_measurement: "monthly_average"
-
-    selection_status: "pending_validation"
-    validation_required: true
-
-  fed_funds_rate:
-    name: "Federal Funds Effective Rate"
-    provider: "Federal Reserve Bank of St. Louis"
-    database: "FRED"
-    series_id: "FEDFUNDS"
-    source_url: "https://fred.stlouisfed.org/series/FEDFUNDS"
-
-    role: "explanatory_variable"
+    provider: "OECD"
+    distributor: "FRED"
+    series_id: "CCUSMA02IDM618N"
+    description: >
+      Monthly average of daily US Dollar exchange rates
+      expressed in Indonesian Rupiah.
     frequency: "monthly"
-    measurement_unit: "percent_per_annum"
-    measurement_convention: "monthly_average"
+    measurement: "average_of_daily_rates"
+    unit: "IDR per USD"
+    observation_start: "2011-01-01"
+    observation_end: "2025-12-31"
+    expected_observations: 180
+    aggregation:
+      required: false
+      method: null
 
-    selection_status: "candidate"
+  federal_funds_rate:
+    name: "Federal Funds Effective Rate"
+    provider: "Federal Reserve Bank of New York"
+    distributor: "FRED"
+    series_id: "FEDFUNDS"
+    description: >
+      Monthly effective federal funds rate,
+      representing the average interest rate.
+    frequency: "monthly"
+    measurement: "monthly_average"
+    unit: "percent"
+    observation_start: "2011-01-01"
+    observation_end: "2025-12-31"
+    expected_observations: 180
+    aggregation:
+      required: false
+      method: null
 
-  brent_price:
+  brent_crude_oil:
     name: "Europe Brent Spot Price FOB"
     provider: "U.S. Energy Information Administration"
-    database: "FRED"
+    distributor: "FRED"
     series_id: "DCOILBRENTEU"
-    source_url: "https://fred.stlouisfed.org/series/DCOILBRENTEU"
-
-    role: "explanatory_variable"
-    original_frequency: "daily"
-    target_frequency: "monthly"
-    measurement_unit: "USD_per_barrel"
-
+    description: >
+      Daily Europe Brent crude oil spot price,
+      converted into monthly average observations.
+    frequency: "monthly"
+    measurement: "monthly_average"
+    unit: "USD per barrel"
+    observation_start: "2011-01-01"
+    observation_end: "2025-12-31"
+    expected_observations: 180
     aggregation:
-      method: "arithmetic_mean"
-      minimum_observations: 1
-      missing_value_policy: "exclude_missing"
+      required: true
+      method: "average"
 
-    selection_status: "candidate"
+# ============================================================
+# FREQUENCY ALIGNMENT
+# ============================================================
 
 alignment:
+
   target_frequency: "monthly"
   target_measurement: "monthly_average"
-
-  start_date: "2011-01-01"
-  end_date: "2025-12-31"
-
+  date_column: "date"
+  expected_start: "2011-01-01"
+  expected_end: "2025-12-01"
   expected_observations: 180
 
-  date_index:
-    frequency: "MS"
+  policy:
+    missing_observations: "preserve_and_report"
+    duplicate_dates: "raise_error"
+    interpolation: false
+    forward_fill: false
+    backward_fill: false
+
+# ============================================================
+# DATA VALIDATION
+# ============================================================
+
+validation:
+
+  required_columns:
+    - "date"
+    - "value"
+    - "series_id"
+
+  date:
+    frequency: "monthly"
     unique: true
     ascending: true
 
-  missing_data:
-    automatic_imputation: false
-    report_missing_observations: true
+  values:
+    allow_missing: true
+    allow_infinite: false
 
-validation:
-  require_numeric_values: true
-  require_unique_dates: true
-  require_sorted_dates: true
-  verify_measurement_units: true
-  verify_source_coverage: true
-  verify_frequency_compatibility: true
+  expected_series:
+    - "CCUSMA02IDM618N"
+    - "FEDFUNDS"
+    - "DCOILBRENTEU"
