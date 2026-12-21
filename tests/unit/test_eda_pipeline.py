@@ -15,6 +15,7 @@ from rupiah_research.analysis.eda_pipeline import (
     run_eda,
     validate_eda_config,
 )
+from rupiah_research.data.preprocessing import SOURCE_SPECS
 from rupiah_research.utils.config import get_project_root, load_config
 
 
@@ -29,18 +30,48 @@ def processed_run(tmp_path):
             "usd_idr": [9000, 9100, 9200, 9300, 9400, 9500],
             "fed_funds_rate": [0.2, 0.2, 0.3, 0.2, 0.2, 0.1],
             "brent_price": [90, 95, 92, 94, 96, 98],
-            "usd_idr_return": [np.nan, 1, 1, 1, 1, 1],
-            "fed_funds_change": [np.nan, 0, 0.1, -0.1, 0, -0.1],
-            "brent_log_change": [np.nan, 5, -3, 2, 2, 2],
         }
     )
+    frame["usd_idr_return"] = np.log(frame["usd_idr"]).diff() * 100
+    frame["fed_funds_change"] = frame["fed_funds_rate"].diff()
+    frame["brent_log_change"] = np.log(frame["brent_price"]).diff() * 100
     frame.to_csv(run / "monthly_data.csv", index=False, date_format="%Y-%m-%d")
+    config = load_config()
+    alignment = dict(config["data_sources"]["alignment"])
+    alignment.update(
+        expected_start="2011-01-01", expected_end="2011-06-01", expected_observations=6
+    )
+    sources = {
+        level: {
+            "series_id": series,
+            "unit": unit,
+            "measurement": measurement,
+            "aggregation": config["data_sources"]["data_sources"][raw]["aggregation"],
+            "input_filename": f"{raw}.csv",
+            "input_sha256": "a" * 64,
+            "input_rows": 6,
+            "missing_months": [],
+            "missing_values": 0,
+            "aligned_missing_values": 0,
+        }
+        for raw, (level, series, unit, measurement) in SOURCE_SPECS.items()
+    }
     quality = {
         "run_id": run.name,
         "snapshot_id": "snapshot_example",
+        "created_at_utc": "2011-06-01T00:00:00+00:00",
+        "manifest_sha256": "b" * 64,
         "dataset": "monthly_data.csv",
         "expected_months": 6,
-        "alignment": {"expected_start": "2011-01-01", "expected_end": "2011-06-01"},
+        "start_month": "2011-01",
+        "end_month": "2011-06",
+        "alignment": alignment,
+        "sources": sources,
+        "transformations": config["research"]["transformations"],
+        "derived_missing_values": dict.fromkeys(
+            ("usd_idr_return", "fed_funds_change", "brent_log_change"), 1
+        ),
+        "status": "aligned",
     }
     (run / "quality.json").write_text(json.dumps(quality), encoding="utf-8")
     return run
@@ -125,3 +156,38 @@ def test_invalid_configuration_rejected():
     config["research"]["eda"]["correlation_missing_policy"] = "listwise"
     with pytest.raises(EDAError, match="correlation_missing_policy"):
         validate_eda_config(config)
+
+
+@pytest.mark.parametrize(
+    "change", ["usd_idr_return", "fed_funds_change", "brent_log_change"]
+)
+def test_inconsistent_transformation_rejected(processed_run, change):
+    path = processed_run / "monthly_data.csv"
+    frame = pd.read_csv(path)
+    frame.loc[2, change] += 0.01
+    frame.to_csv(path, index=False)
+    with pytest.raises(EDAError, match="Inconsistent transformation"):
+        load_processed_run(processed_run)
+
+
+def test_unexpected_missing_change_rejected(processed_run):
+    path = processed_run / "monthly_data.csv"
+    frame = pd.read_csv(path)
+    frame.loc[2, "fed_funds_change"] = np.nan
+    frame.to_csv(path, index=False)
+    quality_path = processed_run / "quality.json"
+    quality = json.loads(quality_path.read_text(encoding="utf-8"))
+    quality["derived_missing_values"]["fed_funds_change"] = 2
+    quality_path.write_text(json.dumps(quality), encoding="utf-8")
+    with pytest.raises(EDAError, match="Unexpected missingness"):
+        load_processed_run(processed_run)
+
+
+@pytest.mark.parametrize("field", ["sources", "transformations", "manifest_sha256"])
+def test_incomplete_provenance_rejected(processed_run, field):
+    path = processed_run / "quality.json"
+    quality = json.loads(path.read_text(encoding="utf-8"))
+    del quality[field]
+    path.write_text(json.dumps(quality), encoding="utf-8")
+    with pytest.raises(EDAError):
+        load_processed_run(processed_run)
