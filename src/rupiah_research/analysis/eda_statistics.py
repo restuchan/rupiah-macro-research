@@ -7,6 +7,7 @@ LEVELS = ("usd_idr", "fed_funds_rate", "brent_price")
 CHANGES = ("usd_idr_return", "fed_funds_change", "brent_log_change")
 VARIABLES = LEVELS + CHANGES
 CHANGE_LEVELS = dict(zip(CHANGES, LEVELS, strict=True))
+SPEARMAN_DECIMAL_PLACES = {"fed_funds_change": 2}
 
 
 def descriptive_statistics(data: pd.DataFrame) -> pd.DataFrame:
@@ -66,16 +67,28 @@ def distribution_summary(data: pd.DataFrame, multiplier: float = 1.5) -> pd.Data
 
 def correlation_tables(
     data: pd.DataFrame,
+    spearman_decimal_places: dict[str, int] | None = None,
 ) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
     """Calculate pairwise correlations and the corresponding sample sizes."""
     selected = data.loc[:, list(CHANGES)]
     counts = selected.notna().astype("int64").T @ selected.notna().astype("int64")
     matrices = {}
+    precision = (
+        SPEARMAN_DECIMAL_PLACES
+        if spearman_decimal_places is None
+        else spearman_decimal_places
+    )
+    if precision != SPEARMAN_DECIMAL_PLACES:
+        raise ValueError("Unsupported Spearman precision policy.")
     for method in ("pearson", "spearman"):
+        analytical = selected.copy()
+        if method == "spearman":
+            for name, decimals in precision.items():
+                analytical[name] = analytical[name].round(decimals)
         matrix = pd.DataFrame(np.nan, index=CHANGES, columns=CHANGES)
         for left in CHANGES:
             for right in CHANGES:
-                pair = selected[[left, right]].dropna()
+                pair = analytical[[left, right]].dropna()
                 if (
                     len(pair) >= 2
                     and pair.iloc[:, 0].nunique() > 1

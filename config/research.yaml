@@ -52,6 +52,12 @@ eda:
   histogram_bins: "auto"
   correlation_methods: [pearson, spearman]
   correlation_missing_policy: "pairwise_complete"
+  spearman_decimal_places:
+    fed_funds_change: 2
+  transformation_tolerances:
+    usd_idr_return: {atol: 1.0e-8, rtol: 1.0e-10}
+    fed_funds_change: {atol: 1.0e-10, rtol: 1.0e-10}
+    brent_log_change: {atol: 1.0e-8, rtol: 1.0e-10}
   figure_dpi: 150
 
 stationarity:
