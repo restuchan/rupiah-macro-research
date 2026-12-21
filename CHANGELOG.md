@@ -27,6 +27,12 @@ and this project adheres to
 - Analytical data dictionary.
 - Citation and repository governance documentation.
 
+### Fixed
+
+- Preserve Federal Funds decimal ties in Spearman rankings and validate
+  processed transformations and provenance before EDA.
+- Improve spacing of monthly change figure labels.
+
 ### Planned
 
 - Automated macroeconomic data acquisition.

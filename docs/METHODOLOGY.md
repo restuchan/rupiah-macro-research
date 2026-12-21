@@ -91,6 +91,9 @@ rather than selected solely for convenience.
 
 The Step 19 workflow and statistical conventions are documented in
 [Exploratory Data Analysis](EXPLORATORY_DATA_ANALYSIS.md).
+Spearman ranks use two-decimal Federal Funds changes to preserve decimal ties.
+Pearson uses the stored values. The EDA workflow checks processed
+transformations and provenance before calculating statistics.
 
 Descriptive statistics will summarize the distribution
 and behavior of the analytical variables.

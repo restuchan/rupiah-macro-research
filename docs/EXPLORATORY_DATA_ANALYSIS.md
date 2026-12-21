@@ -47,6 +47,26 @@ The pair-count matrix records each coefficient's sample size. Spearman
 correlation uses ranks with ties handled by average rank. Constant pairs
 and pairs with fewer than two observations have undefined correlations.
 
+The retained Federal Funds levels use at most two decimal places. Floating-point
+subtraction can split equal decimal changes into distinct values. For Spearman
+correlation only, the analytical copy of `fed_funds_change` is rounded to two
+decimal places before ranking. Pearson uses the original stored values.
+USD/IDR returns and Brent changes are never rounded for ranking. Pair counts
+use the same nonmissing observations for both methods.
+
+## Input validation
+
+The pipeline requires the Step 18 run and snapshot identifiers, creation time,
+calendar and alignment policy, source definitions and units, source file hashes,
+manifest hash, transformations, and missingness counts. It checks their
+consistency with the processed CSV. Hash formats are checked for source
+artifacts; the raw files need not be present to run EDA.
+
+Each derived series is checked against its documented formula and the missing
+positions implied by differencing. The configured absolute and relative
+tolerances apply to numerical comparisons. Inconsistent values or unexpected
+missing changes stop the run. Inputs are never repaired.
+
 The initial difference is expected to be missing. Missing levels can also
 propagate into changes in the same and following month. Other missing
 changes are marked as unexpected. No values are imputed, and time-series
