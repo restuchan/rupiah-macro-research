@@ -189,11 +189,12 @@ rather than independently execute the econometric modeling workflow.
 
 ## Repository Status
 
-**Current status: Initial project setup and infrastructure development.**
+**Current status: Historical acquisition and monthly preprocessing implemented.**
 
 The repository is being developed through phased implementation.
-Data acquisition, analytical modeling, testing, reporting, and
-dashboard deployment are planned subsequent stages.
+The preprocessing workflow is documented in
+[Data Preprocessing and Frequency Alignment](docs/DATA_PREPROCESSING.md).
+Analytical modeling, reporting, and dashboard deployment remain planned stages.
 
 No empirical findings are claimed in this repository at this stage.
 

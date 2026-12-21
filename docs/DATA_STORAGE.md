@@ -135,3 +135,7 @@ However, retrieving the same historical series at a later date may produce revis
 Therefore, historical snapshots should be retained as acquisition records and should not be silently replaced.
 
 The metadata manifest provides the information needed to identify and inspect each stored dataset version.
+
+Processed datasets are written to unique directories under `data/processed/`.
+See [Data Preprocessing and Frequency Alignment](DATA_PREPROCESSING.md) for
+the command, output schema, and quality metadata.

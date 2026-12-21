@@ -11,6 +11,9 @@ and this project adheres to
 
 ### Added
 
+- Monthly snapshot alignment, candidate analytical transformations, and
+  reproducible processed runs with quality reports.
+
 - Initial quantitative research project structure.
 - Python package configuration using setuptools.
 - Python dependency and development dependency specifications.

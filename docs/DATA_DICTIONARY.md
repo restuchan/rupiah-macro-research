@@ -17,7 +17,7 @@ against the final selected source series.
 
 | Variable | Description | Candidate Series | Source |
 |---|---|---|---|
-| `usd_idr` | USD/IDR exchange rate | M.ID.IDR.E | BIS |
+| `usd_idr` | USD/IDR exchange rate | CCUSMA02IDM618N | OECD/FRED |
 | `fed_funds_rate` | Federal Funds Effective Rate | FEDFUNDS | FRED |
 | `brent_price` | Brent crude oil price | DCOILBRENTEU | EIA/FRED |
 
@@ -31,7 +31,7 @@ against the final selected source series.
 | Description | Indonesian Rupiah per US Dollar |
 | Measurement unit | IDR per USD |
 | Analytical role | Dependent variable |
-| Original frequency | Subject to source verification |
+| Frequency | Monthly average |
 | Candidate transformation | Logarithmic return |
 
 The exchange rate quotation convention must be verified
@@ -68,7 +68,7 @@ and stationarity assessment.
 | Variable | Description | Candidate Calculation |
 |---|---|---|
 | `usd_idr_return` | USD/IDR log return | 100 × difference of log exchange rate |
-| `fed_funds_change` | Change in federal funds rate | First difference of the rate |
+| `fed_funds_change` | Change in federal funds rate, percentage points | First difference of the rate |
 | `brent_log_change` | Brent log change | 100 × difference of log Brent price |
 | `usd_idr_volatility_3m` | Three-month rolling volatility | Three-month rolling standard deviation of USD/IDR log returns |
 
@@ -109,9 +109,11 @@ All analytical variables must satisfy the following:
 | `fed_funds_change` | float | Derived interest-rate change |
 | `brent_log_change` | float | Derived Brent price change |
 
-The actual dataset schema may differ if the final
-source selection or transformation methodology
-requires adjustments.
+Step 18 writes these columns to `monthly_data.csv` in calendar order.
+The first month has missing derived values. A missing level also makes
+its own and the following month's change missing. No values are filled.
+Nonpositive exchange rates and Brent prices are rejected before logarithms
+are calculated. Three-month volatility remains a later analysis.
 
 ## 8. Naming Conventions
 
