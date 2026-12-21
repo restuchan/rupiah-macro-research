@@ -17,6 +17,12 @@ LABELS = {
     "fed_funds_change": "Federal Funds change (percentage points)",
     "brent_log_change": "Brent log change (×100)",
 }
+TIME_LABELS = {
+    **LABELS,
+    "usd_idr_return": "USD/IDR return\n(×100 log)",
+    "fed_funds_change": "Federal Funds change\n(percentage points)",
+    "brent_log_change": "Brent change\n(×100 log)",
+}
 
 
 def _save(figure: Figure, path: Path, dpi: int) -> None:
@@ -29,7 +35,7 @@ def plot_time_series(
     data: pd.DataFrame, variables: tuple[str, ...], path: Path, dpi: int
 ) -> None:
     """Plot aligned panels with gaps for missing observations."""
-    figure = Figure(figsize=(10, 7), layout="constrained")
+    figure = Figure(figsize=(10, 8), layout="constrained")
     figure.suptitle(
         "Monthly analytical changes"
         if variables == CHANGES
@@ -38,7 +44,7 @@ def plot_time_series(
     axes = figure.subplots(len(variables), 1, sharex=True, squeeze=False)
     for axis, name in zip(axes[:, 0], variables, strict=True):
         axis.plot(data.index, data[name], color="#24577a", linewidth=1.2)
-        axis.set_ylabel(LABELS[name])
+        axis.set_ylabel(TIME_LABELS[name], fontsize=10)
         axis.grid(alpha=0.22)
         if name in CHANGES:
             axis.axhline(0, color="#555555", linewidth=0.7)
