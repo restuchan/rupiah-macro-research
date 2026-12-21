@@ -189,11 +189,13 @@ rather than independently execute the econometric modeling workflow.
 
 ## Repository Status
 
-**Current status: Historical acquisition and monthly preprocessing implemented.**
+**Current status: Historical acquisition, preprocessing, and EDA implemented.**
 
 The repository is being developed through phased implementation.
 The preprocessing workflow is documented in
 [Data Preprocessing and Frequency Alignment](docs/DATA_PREPROCESSING.md).
+The EDA workflow is documented in
+[Exploratory Data Analysis](docs/EXPLORATORY_DATA_ANALYSIS.md).
 Analytical modeling, reporting, and dashboard deployment remain planned stages.
 
 No empirical findings are claimed in this repository at this stage.

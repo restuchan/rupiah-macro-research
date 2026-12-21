@@ -11,6 +11,8 @@ and this project adheres to
 
 ### Added
 
+- Exploratory statistics, static figures, and reproducible EDA research runs.
+
 - Monthly snapshot alignment, candidate analytical transformations, and
   reproducible processed runs with quality reports.
 
