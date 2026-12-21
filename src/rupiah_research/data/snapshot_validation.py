@@ -12,7 +12,7 @@ from rupiah_research.data.storage import (
 )
 
 
-def validate_snapshot(snapshot_dir: str | Path) -> dict:
+def validate_snapshot(snapshot_dir: str | Path, *, allow_missing: bool = False) -> dict:
     """Validate snapshot files and their metadata."""
     snapshot_path = Path(snapshot_dir)
     metadata_path = snapshot_path / "metadata.json"
@@ -68,23 +68,27 @@ def validate_snapshot(snapshot_dir: str | Path) -> dict:
 
         dataframe["date"] = pd.to_datetime(
             dataframe["date"],
+            format="ISO8601",
             errors="coerce",
         )
 
-        dataframe["value"] = pd.to_numeric(
-            dataframe["value"],
-            errors="coerce",
-        )
+        try:
+            dataframe["value"] = pd.to_numeric(dataframe["value"], errors="raise")
+        except (ValueError, TypeError) as exc:
+            raise DataStorageError(
+                f"Dataset {dataset_name} contains invalid values."
+            ) from exc
 
         if dataframe["date"].isna().any():
             raise DataStorageError(f"Dataset {dataset_name} contains invalid dates.")
 
-        if dataframe["value"].isna().any():
+        if not allow_missing and dataframe["value"].isna().any():
             raise DataStorageError(f"Dataset {dataset_name} contains missing values.")
 
         if (
             not dataframe["value"]
-            .map(lambda value: pd.notna(value) and abs(value) != float("inf"))
+            .dropna()
+            .map(lambda value: abs(value) != float("inf"))
             .all()
         ):
             raise DataStorageError(f"Dataset {dataset_name} contains infinite values.")
@@ -97,7 +101,7 @@ def validate_snapshot(snapshot_dir: str | Path) -> dict:
 
         series_ids = dataframe["series_id"].dropna().unique()
 
-        if len(series_ids) != 1:
+        if dataframe["series_id"].isna().any() or len(series_ids) != 1:
             raise DataStorageError(
                 f"Dataset {dataset_name} has inconsistent series IDs."
             )
