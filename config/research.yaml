@@ -43,6 +43,17 @@ transformations:
     scale: 100
     output: "brent_log_change"
 
+eda:
+  level_variables: [usd_idr, fed_funds_rate, brent_price]
+  analytical_variables: [usd_idr_return, fed_funds_change, brent_log_change]
+  standard_deviation_ddof: 1
+  quantiles: [0.25, 0.50, 0.75]
+  iqr_multiplier: 1.5
+  histogram_bins: "auto"
+  correlation_methods: [pearson, spearman]
+  correlation_missing_policy: "pairwise_complete"
+  figure_dpi: 150
+
 stationarity:
   primary_test: "augmented_dickey_fuller"
 
