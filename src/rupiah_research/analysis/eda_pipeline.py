@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 from datetime import UTC, datetime
 from importlib.metadata import version
@@ -17,12 +18,14 @@ import yaml
 from rupiah_research.analysis.eda_statistics import (
     CHANGES,
     LEVELS,
+    SPEARMAN_DECIMAL_PLACES,
     VARIABLES,
     correlation_tables,
     descriptive_statistics,
     distribution_summary,
     missing_data_summary,
 )
+from rupiah_research.data.preprocessing import SOURCE_SPECS, TRANSFORM_METHODS
 from rupiah_research.utils.config import get_project_root, load_config
 from rupiah_research.visualization.eda import write_eda_figures
 
@@ -42,6 +45,7 @@ def validate_eda_config(config: dict) -> dict:
         "histogram_bins": "auto",
         "correlation_methods": ["pearson", "spearman"],
         "correlation_missing_policy": "pairwise_complete",
+        "spearman_decimal_places": SPEARMAN_DECIMAL_PLACES,
     }
     for key, value in expected.items():
         if settings.get(key) != value:
@@ -52,12 +56,143 @@ def validate_eda_config(config: dict) -> dict:
         raise EDAError("The IQR multiplier must be positive and finite.")
     if type(settings.get("figure_dpi")) is not int or settings["figure_dpi"] < 72:
         raise EDAError("Figure DPI must be an integer of at least 72.")
+    tolerances = settings.get("transformation_tolerances", {})
+    if not isinstance(tolerances, dict) or set(tolerances) != set(CHANGES):
+        raise EDAError("Transformation tolerances are incomplete.")
+    for name, tolerance in tolerances.items():
+        if not isinstance(tolerance, dict) or set(tolerance) != {"atol", "rtol"}:
+            raise EDAError(f"Invalid transformation tolerance for {name}.")
+        if any(
+            type(value) not in (int, float) or not np.isfinite(value) or value < 0
+            for value in tolerance.values()
+        ):
+            raise EDAError(f"Invalid transformation tolerance for {name}.")
     return settings
 
 
-def load_processed_run(run_dir: str | Path) -> tuple[pd.DataFrame, dict]:
+def _valid_hash(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _validate_quality(quality: dict, frame: pd.DataFrame, config: dict) -> None:
+    """Check essential Step 18 provenance and its consistency with the CSV."""
+    if not all(
+        isinstance(quality.get(key), str) and quality[key].strip()
+        for key in ("run_id", "snapshot_id", "created_at_utc")
+    ):
+        raise EDAError("Processed run identifiers or timestamp are invalid.")
+    try:
+        timestamp = datetime.fromisoformat(quality["created_at_utc"])
+    except ValueError as exc:
+        raise EDAError("Processed creation timestamp is invalid.") from exc
+    if timestamp.utcoffset() != UTC.utcoffset(timestamp):
+        raise EDAError("Processed creation timestamp must be UTC.")
+    alignment = quality["alignment"]
+    if (
+        alignment.get("target_frequency") != "monthly"
+        or alignment.get("target_measurement") != "monthly_average"
+        or alignment.get("date_column") != "date"
+        or alignment.get("expected_observations") != len(frame)
+        or alignment.get("policy") != config["data_sources"]["alignment"]["policy"]
+    ):
+        raise EDAError("Processed alignment definition is invalid.")
+    if not _valid_hash(quality.get("manifest_sha256")):
+        raise EDAError("Processed manifest hash is missing or invalid.")
+    if quality.get("transformations") != config["research"]["transformations"]:
+        raise EDAError(
+            "Processed transformation definitions are missing or incompatible."
+        )
+    transformations = quality["transformations"]
+    for level, change in zip(LEVELS, CHANGES, strict=True):
+        expected = {"method": TRANSFORM_METHODS[level], "output": change}
+        if level != "fed_funds_rate":
+            expected["scale"] = 100
+        if transformations.get(level) != expected:
+            raise EDAError(f"Unsupported transformation definition for {level}.")
+    sources = quality.get("sources")
+    if not isinstance(sources, dict) or set(sources) != set(LEVELS):
+        raise EDAError("Processed source definitions are incomplete.")
+    for raw_name, (level, series_id, unit, measurement) in SOURCE_SPECS.items():
+        source = sources[level]
+        if (
+            not isinstance(source, dict)
+            or any(
+                source.get(key) != value
+                for key, value in (
+                    ("series_id", series_id),
+                    ("unit", unit),
+                    ("measurement", measurement),
+                    ("input_filename", f"{raw_name}.csv"),
+                )
+            )
+            or not _valid_hash(source.get("input_sha256"))
+        ):
+            raise EDAError(f"Invalid source provenance for {level}.")
+        if not isinstance(source.get("missing_months"), list):
+            raise EDAError(f"Missing source coverage for {level}.")
+        missing_months = source["missing_months"]
+        missing_labels = set(frame.index[frame[level].isna()].strftime("%Y-%m"))
+        if (
+            any(not isinstance(month, str) for month in missing_months)
+            or len(set(missing_months)) != len(missing_months)
+            or any(month not in missing_labels for month in missing_months)
+        ):
+            raise EDAError(f"Invalid missing-month metadata for {level}.")
+        missing = int(frame[level].isna().sum())
+        if source.get("aligned_missing_values") != missing:
+            raise EDAError(f"Source missing count mismatch for {level}.")
+        if source.get("input_rows") != len(frame) - len(source["missing_months"]):
+            raise EDAError(f"Source row count mismatch for {level}.")
+        if source.get("missing_values") != missing - len(source["missing_months"]):
+            raise EDAError(f"Source value count mismatch for {level}.")
+        aggregation = source.get("aggregation")
+        expected_aggregation = (
+            {"required": True, "method": "average"}
+            if level == "brent_price"
+            else {"required": False, "method": None}
+        )
+        if aggregation != expected_aggregation:
+            raise EDAError(f"Invalid aggregation provenance for {level}.")
+    if quality.get("derived_missing_values") != {
+        name: int(frame[name].isna().sum()) for name in CHANGES
+    }:
+        raise EDAError("Processed derived missing counts do not match the dataset.")
+    if quality.get("start_month") != frame.index[0].strftime("%Y-%m") or quality.get(
+        "end_month"
+    ) != frame.index[-1].strftime("%Y-%m"):
+        raise EDAError("Processed month coverage metadata does not match the dataset.")
+    expected_status = (
+        "aligned_with_missing" if frame[list(LEVELS)].isna().any().any() else "aligned"
+    )
+    if quality.get("status") != expected_status:
+        raise EDAError("Processed alignment status is inconsistent.")
+
+
+def _validate_transformations(data: pd.DataFrame, tolerances: dict) -> None:
+    """Verify Step 18 changes without altering or filling the input."""
+    for level, change in zip(LEVELS, CHANGES, strict=True):
+        values = data[level]
+        if level != "fed_funds_rate":
+            if (values.dropna() <= 0).any():
+                raise EDAError(f"Nonpositive logarithm input for {level}.")
+            expected = np.log(values).diff() * 100
+        else:
+            expected = values.diff()
+        actual = data[change]
+        if not actual.isna().equals(expected.isna()):
+            raise EDAError(f"Unexpected missingness in {change}.")
+        tolerance = tolerances[change]
+        if not np.allclose(actual, expected, equal_nan=True, **tolerance):
+            raise EDAError(f"Inconsistent transformation for {change}.")
+
+
+def load_processed_run(
+    run_dir: str | Path, config: dict | None = None
+) -> tuple[pd.DataFrame, dict]:
     """Read and validate the monthly CSV and its Step 18 quality metadata."""
     run = Path(run_dir)
+    config = load_config() if config is None else config
+    settings = validate_eda_config(config)
     try:
         quality = json.loads((run / "quality.json").read_text(encoding="utf-8"))
         if (
@@ -103,6 +238,11 @@ def load_processed_run(run_dir: str | Path) -> tuple[pd.DataFrame, dict]:
             raise EDAError(f"Non-numeric observations in {name}.") from exc
         if np.isinf(frame[name].to_numpy(dtype=float)).any():
             raise EDAError(f"Infinite observations in {name}.")
+    rate = frame["fed_funds_rate"].dropna()
+    if ((rate - rate.round(2)).abs() > 1e-10).any():
+        raise EDAError("Federal Funds levels exceed the supported source precision.")
+    _validate_quality(quality, frame, config)
+    _validate_transformations(frame, settings["transformation_tolerances"])
     return frame, quality
 
 
@@ -214,7 +354,7 @@ def run_eda(processed_run: str | Path, output_root: str | Path | None = None) ->
     config = load_config()
     settings = validate_eda_config(config)
     source = Path(processed_run).resolve()
-    data, quality = load_processed_run(source)
+    data, quality = load_processed_run(source, config)
     root = (
         Path(output_root)
         if output_root is not None
@@ -230,7 +370,7 @@ def run_eda(processed_run: str | Path, output_root: str | Path | None = None) ->
         raise EDAError("Research outputs must be outside raw and processed data.")
     descriptive = descriptive_statistics(data)
     distributions = distribution_summary(data, settings["iqr_multiplier"])
-    correlations, counts = correlation_tables(data)
+    correlations, counts = correlation_tables(data, settings["spearman_decimal_places"])
     missing, details = missing_data_summary(data)
     created = datetime.now(UTC)
     run_id = f"run_{created:%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
